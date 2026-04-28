@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HB Analyzer">
+<meta name="theme-color" content="#0f1117">
+<title>Handball Analyzer v5</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1117;--surface:#181c24;--surface2:#1e2330;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --text:#f0f2f7;--text2:#8891a8;--text3:#545d72;
+  --green:#1fbe89;--green-dim:rgba(31,190,137,0.15);
+  --red:#f05050;--red-dim:rgba(240,80,80,0.15);
+  --amber:#f5a623;--amber-dim:rgba(245,166,35,0.15);
+  --blue:#4a9eff;--blue-dim:rgba(74,158,255,0.15);
+  --teal:#30d4c8;
+  --purple:#a47fff;--purple-dim:rgba(164,127,255,0.15);
+  --orange:#ff7c3a;--orange-dim:rgba(255,124,58,0.15);
+  --gray-dim:rgba(255,255,255,0.06);
+  --mono:'DM Mono',monospace;--sans:'Noto Sans JP',sans-serif;
+  --r:10px;--r2:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+body{display:flex;flex-direction:column;height:100dvh;}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 8px;background:var(--surface);border-bottom:0.5px solid var(--border2);flex-shrink:0;}
+.hdr-title{font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);}
+.hdr-right{display:flex;gap:6px;align-items:center;}
+.period-btn{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:20px;border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer;}
+.period-btn:active{opacity:0.7;}
+.icon-btn{font-size:15px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:0.5px solid var(--border2);background:var(--surface2);cursor:pointer;color:var(--text2);}
+.icon-btn:active{opacity:0.7;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;align-items:center;justify-content:center;padding:12px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border2);padding:20px;width:min(400px,96vw);max-height:90vh;overflow-y:auto;}
+.modal h2{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:16px;letter-spacing:0.08em;text-transform:uppercase;}
+.modal-row{margin-bottom:14px;}
+.modal-label{font-size:12px;color:var(--text2);margin-bottom:6px;display:block;}
+.modal-input-row{display:flex;gap:8px;align-items:center;}
+.modal input[type=number]{font-family:var(--mono);font-size:15px;padding:8px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:80px;text-align:center;}
+.modal input[type=text]{font-family:var(--sans);font-size:13px;padding:8px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:130px;}
+.modal-unit{font-size:12px;color:var(--text3);}
+.modal-divider{height:0.5px;background:var(--border);margin:14px 0;}
+.modal-btns{display:flex;gap:8px;margin-top:18px;}
+.modal-btn{flex:1;padding:10px;border-radius:var(--r);border:0.5px solid var(--border2);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;background:var(--surface2);color:var(--text);}
+.modal-btn.primary{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.modal-btn:active{opacity:0.7;}
+
+.score-bar{display:grid;grid-template-columns:1fr auto 1fr;padding:8px 12px;background:var(--surface);border-bottom:0.5px solid var(--border);flex-shrink:0;gap:6px;align-items:center;}
+.score-side{text-align:center;}
+.score-side input{font-family:var(--sans);font-size:11px;font-weight:500;color:var(--text2);background:transparent;border:none;outline:none;text-align:center;width:100%;}
+.score-num{font-family:var(--mono);font-size:46px;font-weight:500;line-height:1;color:var(--text);text-align:center;}
+.score-num.bump{animation:bump 0.22s ease;}
+@keyframes bump{0%{transform:scale(1)}50%{transform:scale(1.28)}100%{transform:scale(1)}}
+.center-block{text-align:center;}
+.vs-text{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.timer-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;}
+.timer{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--text);letter-spacing:2px;}
+.timer.running{color:var(--green);}
+.timer-btns{display:flex;gap:5px;}
+.tbtn{font-family:var(--mono);font-size:10px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);cursor:pointer;background:var(--surface2);color:var(--text);}
+.tbtn-go{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.tbtn-stop{background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.tbtn:active{opacity:0.7;transform:scale(0.96);}
+
+.main{flex:1;overflow-y:auto;padding:10px 10px 0;display:flex;flex-direction:column;gap:8px;}
+.view{display:none;flex-direction:column;gap:8px;}
+.view.active{display:flex;}
+
+.tabs{display:flex;gap:4px;background:var(--surface);border-radius:var(--r);padding:3px;border:0.5px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:6px;text-align:center;font-size:11px;font-weight:500;border-radius:7px;cursor:pointer;color:var(--text3);transition:all 0.15s;}
+.tab.active{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2);}
+.tab:active{opacity:0.7;}
+
+/* 3-column action layout */
+.action-grid{display:grid;grid-template-columns:1fr 52px 1fr;gap:6px;align-items:start;}
+
+/* Number column */
+.num-col{display:flex;flex-direction:column;gap:0;align-items:center;background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.num-col-head{font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);text-align:center;padding:7px 4px 4px;border-bottom:0.5px solid var(--border);width:100%;}
+.sel-player{text-align:center;font-size:11px;color:var(--blue);font-family:var(--mono);font-weight:500;min-height:18px;padding:3px 0 2px;border-bottom:0.5px solid var(--border);width:100%;}
+.num-list-scroll{overflow-y:auto;width:100%;display:flex;flex-direction:column;gap:2px;padding:4px;flex:1;}
+.num-btn{width:100%;height:32px;border-radius:7px;border:0.5px solid var(--border2);background:var(--surface2);font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;flex-shrink:0;}
+.num-btn:active{transform:scale(0.95);}
+.num-btn.selected{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.num-col-footer{width:100%;display:flex;flex-direction:column;gap:3px;padding:4px;border-top:0.5px solid var(--border);}
+.num-add-btn{width:100%;height:26px;border-radius:7px;border:0.5px dashed var(--border2);background:transparent;font-size:16px;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.num-add-btn:active{opacity:0.7;}
+.commit-btn{width:calc(100% - 8px);margin:3px 4px 0;padding:9px 4px;border-radius:var(--r);border:0.5px solid var(--green);background:var(--green-dim);color:var(--green);font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:0.05em;}
+.commit-btn:active{opacity:0.7;transform:scale(0.97);}
+.cancel-btn{width:calc(100% - 8px);margin:3px 4px 4px;padding:5px 4px;border-radius:var(--r);border:0.5px solid var(--border2);background:transparent;color:var(--text3);font-family:var(--sans);font-size:10px;cursor:pointer;}
+.cancel-btn:active{opacity:0.7;}
+
+.panel{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;display:flex;flex-direction:column;}
+.panel-head{padding:8px 10px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.panel-name{font-size:11px;font-weight:700;color:var(--text2);}
+.panel-score{font-family:var(--mono);font-size:12px;color:var(--text);}
+.btns{padding:6px;display:flex;flex-direction:column;gap:3px;}
+
+/* Undo bar */
+.undo-bar{display:flex;justify-content:flex-end;}
+.undo-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;border:0.5px solid var(--amber);background:var(--amber-dim);color:var(--amber);font-size:11px;font-weight:500;cursor:pointer;font-family:var(--sans);}
+.undo-btn:active{opacity:0.7;transform:scale(0.97);}
+.undo-last{font-size:10px;color:var(--amber);opacity:0.7;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.cat-sep{display:flex;align-items:center;gap:6px;padding:5px 4px 3px;margin-top:2px;}
+.cat-sep-label{font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;white-space:nowrap;}
+.cat-sep-line{flex:1;height:0.5px;background:var(--border);}
+.cat-shoot .cat-sep-label{color:var(--green);}
+.cat-miss .cat-sep-label{color:var(--red);}
+.cat-defense .cat-sep-label{color:var(--blue);}
+
+.timeout-strip{margin:4px 6px 6px;padding:9px 10px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--gray-dim);display:flex;align-items:center;justify-content:space-between;cursor:pointer;flex-shrink:0;}
+.timeout-strip:active{opacity:0.7;transform:scale(0.98);}
+.timeout-label{font-size:11px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px;}
+.timeout-count{font-family:var(--mono);font-size:13px;color:var(--text2);}
+
+.abtn{display:flex;align-items:center;gap:5px;padding:8px 6px;border-radius:var(--r);border:0.5px solid;cursor:pointer;font-family:var(--sans);font-size:11px;font-weight:500;transition:all 0.1s;-webkit-user-select:none;user-select:none;}
+.abtn:active{transform:scale(0.97);filter:brightness(1.2);}
+.abtn-icon{font-size:10px;width:13px;text-align:center;flex-shrink:0;font-family:var(--mono);}
+.abtn-label{flex:1;font-size:10px;}
+.abtn-count{font-family:var(--mono);font-size:11px;opacity:0.75;min-width:14px;text-align:right;}
+.abtn-goal  {background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.abtn-woff  {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-saved {background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.abtn-7m    {background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+.abtn-red   {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-orange{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+.abtn-blue  {background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.abtn-warn  {background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.abtn-excl  {background:var(--red-dim);border-color:var(--red);color:var(--red);}
+.abtn-disq  {background:rgba(192,57,43,0.15);border-color:#c0392b;color:#c0392b;}
+.abtn-report{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+
+/* Save tab */
+.save-section{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.save-head{padding:10px 14px;border-bottom:0.5px solid var(--border);font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;}
+.save-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+.save-input{font-family:var(--sans);font-size:13px;padding:9px 12px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface2);color:var(--text);width:100%;}
+.save-big-btn{padding:11px;border-radius:var(--r);border:0.5px solid;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;text-align:center;display:block;width:100%;}
+.save-big-btn.green{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+.save-big-btn.blue{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+.save-big-btn.orange{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+.save-big-btn:active{opacity:0.7;}
+.save-hint{font-size:10px;color:var(--text3);text-align:center;}
+.save-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;}
+.save-item{background:var(--surface2);border-radius:var(--r);border:0.5px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.save-item:active{opacity:0.7;}
+.save-item-info{flex:1;}
+.save-item-name{font-size:12px;font-weight:500;color:var(--text);}
+.save-item-date{font-size:10px;color:var(--text3);margin-top:2px;}
+.save-item-score{font-family:var(--mono);font-size:14px;color:var(--teal);white-space:nowrap;}
+.save-item-del{font-size:13px;color:var(--text3);padding:4px 6px;cursor:pointer;flex-shrink:0;}
+.save-item-del:active{color:var(--red);}
+.save-empty{text-align:center;padding:20px;font-size:12px;color:var(--text3);}
+
+/* Stats */
+.stats-section-title{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;padding:2px 2px;}
+.gk-panel{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.gk-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 12px;gap:6px;}
+.gk-side{text-align:center;}
+.gk-team-name{font-size:11px;color:var(--text2);font-weight:500;margin-bottom:4px;}
+.gk-rate{font-family:var(--mono);font-size:28px;font-weight:500;color:var(--teal);line-height:1;}
+.gk-detail{font-size:10px;color:var(--text3);margin-top:3px;line-height:1.5;}
+.gk-detail span{color:var(--text2);font-family:var(--mono);}
+.gk-center-label{text-align:center;font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;}
+.gk-footer{border-top:0.5px solid var(--border);padding:6px 12px;font-size:9px;color:var(--text3);text-align:center;}
+.stats-grid{display:grid;gap:6px;}
+.stats-grid.four{grid-template-columns:repeat(4,1fr);}
+.stat-card{background:var(--surface);border-radius:var(--r);padding:9px 10px;border:0.5px solid var(--border);}
+.stat-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+.stat-v{font-family:var(--mono);font-size:19px;font-weight:500;color:var(--text);}
+.stat-sub{font-size:9px;color:var(--text3);margin-top:2px;}
+.disc-panel{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.disc-head{padding:7px 12px;border-bottom:0.5px solid var(--border);}
+.disc-head-label{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;}
+.disc-grid{display:grid;grid-template-columns:repeat(4,1fr);}
+.disc-cell{padding:10px 6px;text-align:center;border-right:0.5px solid var(--border);}
+.disc-cell:last-child{border-right:none;}
+.disc-label{font-size:9px;color:var(--text3);margin-bottom:4px;}
+.disc-val{font-family:var(--mono);font-size:20px;font-weight:500;}
+.c-warn{color:var(--amber);}.c-excl{color:var(--red);}.c-disq{color:#c0392b;}.c-rep{color:var(--orange);}
+
+/* Log */
+.log-wrap{background:var(--surface);border-radius:var(--r2);border:0.5px solid var(--border);overflow:hidden;}
+.log-head{padding:7px 10px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.log-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
+.log-btns-row{display:flex;gap:5px;}
+.log-btn{font-size:11px;padding:4px 9px;border-radius:20px;border:0.5px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;}
+.log-btn:active{opacity:0.7;}
+.log-scroll{overflow-y:auto;}
+.log-empty{text-align:center;padding:18px;font-size:12px;color:var(--text3);}
+.log-row{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:0.5px solid var(--border);}
+.log-row:last-child{border-bottom:none;}
+.log-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.log-t{font-family:var(--mono);font-size:9px;color:var(--text3);min-width:48px;}
+.log-tm{font-size:10px;font-weight:500;color:var(--text2);min-width:52px;}
+.log-num{font-family:var(--mono);font-size:10px;color:var(--blue);min-width:24px;}
+.log-ev{font-size:10px;color:var(--text3);flex:1;}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:0.5px solid var(--border2);border-radius:20px;padding:8px 18px;font-size:12px;color:var(--text);opacity:0;transition:all 0.3s;z-index:200;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+@media(min-width:768px){
+  .hdr{padding:12px 20px 10px;}.score-bar{padding:10px 20px;}.main{padding:12px 16px 0;}
+  .score-num{font-size:56px;}.action-grid{grid-template-columns:1fr 60px 1fr;}.num-btn{width:50px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>⚙ 設定</h2>
+    <div class="modal-row">
+      <label class="modal-label">ハーフの時間</label>
+      <div class="modal-input-row">
+        <input type="number" id="setMinutes" value="30" min="1" max="99"/>
+        <span class="modal-unit">分</span>
+      </div>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="modal-row">
+      <label class="modal-label">チーム名</label>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+        <input type="text" id="setName1" value="チームA"/>
+        <span class="modal-unit">vs</span>
+        <input type="text" id="setName2" value="チームB"/>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeSettings()">キャンセル</button>
+      <button class="modal-btn primary" onclick="applySettings()">適用</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add player number modal -->
+<div class="modal-overlay" id="numModal">
+  <div class="modal" style="width:min(260px,90vw);">
+    <h2>背番号を追加</h2>
+    <div class="modal-row">
+      <label class="modal-label">背番号（1〜99）</label>
+      <input type="number" id="numInput" min="1" max="99" placeholder="例：4" style="width:100px;font-size:22px;"/>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeNumModal()">キャンセル</button>
+      <button class="modal-btn primary" onclick="addPlayerNum()">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-title">🤾 HB Analyzer</div>
+  <div class="hdr-right">
+    <button class="period-btn" id="periodBtn" onclick="togglePeriod()">前半</button>
+    <button class="icon-btn" onclick="openSettings()">⚙</button>
+  </div>
+</div>
+
+<!-- Score bar -->
+<div class="score-bar">
+  <div class="score-side">
+    <input id="name1" value="チームA" oninput="syncNames()"/>
+    <div class="score-num" id="sA">0</div>
+  </div>
+  <div class="center-block">
+    <div class="vs-text">VS</div>
+    <div class="timer-wrap">
+      <div class="timer" id="timerEl">30:00</div>
+      <div class="timer-btns">
+        <button class="tbtn tbtn-go" id="btnGo" onclick="startTimer()">▶ GO</button>
+        <button class="tbtn tbtn-stop" id="btnStop" onclick="stopTimer()" style="display:none">■ STOP</button>
+        <button class="tbtn" onclick="resetTimer()">↺</button>
+      </div>
+    </div>
+  </div>
+  <div class="score-side">
+    <input id="name2" value="チームB" oninput="syncNames()"/>
+    <div class="score-num" id="sB">0</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('actions',this)">アクション</div>
+    <div class="tab" onclick="switchTab('stats',this)">統計</div>
+    <div class="tab" onclick="switchTab('log',this)">ログ</div>
+    <div class="tab" onclick="switchTab('save',this)">保存</div>
+  </div>
+
+  <!-- Actions -->
+  <div class="view active" id="view-actions">
+    <div class="undo-bar">
+      <button class="undo-btn" onclick="undo()">
+        <span>↩ 取り消す</span>
+        <span class="undo-last" id="undoHint">—</span>
+      </button>
+    </div>
+    <div class="action-grid">
+
+      <!-- Team A -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-name" id="pnA">チームA</span>
+          <span class="panel-score" id="psA">0点</span>
+        </div>
+        <div class="btns">
+          <div class="cat-sep cat-shoot"><span class="cat-sep-label">シュート</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-goal"  onclick="act(1,'ゴール',true)">      <span class="abtn-icon">◎</span><span class="abtn-label">ゴール</span>    <span class="abtn-count" id="c1goal">0</span></button>
+          <button class="abtn abtn-woff"  onclick="act(1,'枠外',false)">       <span class="abtn-icon">×</span><span class="abtn-label">枠外</span>      <span class="abtn-count" id="c1woff">0</span></button>
+          <button class="abtn abtn-saved" onclick="act(1,'被セーブ',false)">   <span class="abtn-icon">▣</span><span class="abtn-label">被セーブ</span>  <span class="abtn-count" id="c1saved">0</span></button>
+          <button class="abtn abtn-7m"    onclick="act(1,'7mTH獲得',false)">   <span class="abtn-icon">7</span><span class="abtn-label">7mTH獲得</span>  <span class="abtn-count" id="c17m">0</span></button>
+          <div class="cat-sep cat-miss"><span class="cat-sep-label">ミス</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-red"    onclick="act(1,'ステップ',false)">              <span class="abtn-icon">S</span><span class="abtn-label">ステップ</span>    <span class="abtn-count" id="c1step">0</span></button>
+          <button class="abtn abtn-orange" onclick="act(1,'オフェンシブファール',false)">  <span class="abtn-icon">F</span><span class="abtn-label">OFファール</span>  <span class="abtn-count" id="c1ofoul">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'パスミス',false)">              <span class="abtn-icon">P</span><span class="abtn-label">パスミス</span>    <span class="abtn-count" id="c1pass">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'ドリブルミス',false)">          <span class="abtn-icon">D</span><span class="abtn-label">ドリブルミス</span><span class="abtn-count" id="c1drib">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(1,'キック',false)">                <span class="abtn-icon">K</span><span class="abtn-label">キック</span>      <span class="abtn-count" id="c1kick">0</span></button>
+          <button class="abtn abtn-blue"   onclick="act(1,'被スティール',false)">          <span class="abtn-icon">→</span><span class="abtn-label">被スティール</span><span class="abtn-count" id="c1bsteal">0</span></button>
+          <div class="cat-sep cat-defense"><span class="cat-sep-label">防御</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-warn"   onclick="act(1,'警告',false)">    <span class="abtn-icon">!</span><span class="abtn-label">警告</span>      <span class="abtn-count" id="c1warn">0</span></button>
+          <button class="abtn abtn-excl"   onclick="act(1,'退場',false)">    <span class="abtn-icon">2</span><span class="abtn-label">退場(2分)</span><span class="abtn-count" id="c1excl">0</span></button>
+          <button class="abtn abtn-disq"   onclick="act(1,'失格',false)">    <span class="abtn-icon">R</span><span class="abtn-label">失格</span>      <span class="abtn-count" id="c1disq">0</span></button>
+          <button class="abtn abtn-report" onclick="act(1,'報告書',false)">  <span class="abtn-icon">✎</span><span class="abtn-label">報告書</span>    <span class="abtn-count" id="c1rep">0</span></button>
+        </div>
+        <div class="timeout-strip" onclick="act(1,'タイムアウト',false)">
+          <span class="timeout-label"><span style="font-size:13px">⏸</span> タイムアウト</span>
+          <span class="timeout-count" id="c1to">0</span>
+        </div>
+      </div>
+
+      <!-- Number column -->
+      <div class="num-col">
+        <div class="num-col-head" id="numPanelHeader">#</div>
+        <div class="sel-player" id="selPlayerLabel">—</div>
+        <button id="commitBtn" class="commit-btn" onclick="commitAction()" style="display:none">入力</button>
+        <button id="cancelBtn" class="cancel-btn" onclick="cancelAction()" style="display:none">✕ 取消</button>
+        <div id="numList" class="num-list-scroll"></div>
+        <div class="num-col-footer">
+          <button class="num-add-btn" onclick="openNumModal()">＋</button>
+        </div>
+      </div>
+
+      <!-- Team B -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-name" id="pnB">チームB</span>
+          <span class="panel-score" id="psB">0点</span>
+        </div>
+        <div class="btns">
+          <div class="cat-sep cat-shoot"><span class="cat-sep-label">シュート</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-goal"  onclick="act(2,'ゴール',true)">      <span class="abtn-icon">◎</span><span class="abtn-label">ゴール</span>    <span class="abtn-count" id="c2goal">0</span></button>
+          <button class="abtn abtn-woff"  onclick="act(2,'枠外',false)">       <span class="abtn-icon">×</span><span class="abtn-label">枠外</span>      <span class="abtn-count" id="c2woff">0</span></button>
+          <button class="abtn abtn-saved" onclick="act(2,'被セーブ',false)">   <span class="abtn-icon">▣</span><span class="abtn-label">被セーブ</span>  <span class="abtn-count" id="c2saved">0</span></button>
+          <button class="abtn abtn-7m"    onclick="act(2,'7mTH獲得',false)">   <span class="abtn-icon">7</span><span class="abtn-label">7mTH獲得</span>  <span class="abtn-count" id="c27m">0</span></button>
+          <div class="cat-sep cat-miss"><span class="cat-sep-label">ミス</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-red"    onclick="act(2,'ステップ',false)">              <span class="abtn-icon">S</span><span class="abtn-label">ステップ</span>    <span class="abtn-count" id="c2step">0</span></button>
+          <button class="abtn abtn-orange" onclick="act(2,'オフェンシブファール',false)">  <span class="abtn-icon">F</span><span class="abtn-label">OFファール</span>  <span class="abtn-count" id="c2ofoul">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'パスミス',false)">              <span class="abtn-icon">P</span><span class="abtn-label">パスミス</span>    <span class="abtn-count" id="c2pass">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'ドリブルミス',false)">          <span class="abtn-icon">D</span><span class="abtn-label">ドリブルミス</span><span class="abtn-count" id="c2drib">0</span></button>
+          <button class="abtn abtn-red"    onclick="act(2,'キック',false)">                <span class="abtn-icon">K</span><span class="abtn-label">キック</span>      <span class="abtn-count" id="c2kick">0</span></button>
+          <button class="abtn abtn-blue"   onclick="act(2,'被スティール',false)">          <span class="abtn-icon">→</span><span class="abtn-label">被スティール</span><span class="abtn-count" id="c2bsteal">0</span></button>
+          <div class="cat-sep cat-defense"><span class="cat-sep-label">防御</span><div class="cat-sep-line"></div></div>
+          <button class="abtn abtn-warn"   onclick="act(2,'警告',false)">    <span class="abtn-icon">!</span><span class="abtn-label">警告</span>      <span class="abtn-count" id="c2warn">0</span></button>
+          <button class="abtn abtn-excl"   onclick="act(2,'退場',false)">    <span class="abtn-icon">2</span><span class="abtn-label">退場(2分)</span><span class="abtn-count" id="c2excl">0</span></button>
+          <button class="abtn abtn-disq"   onclick="act(2,'失格',false)">    <span class="abtn-icon">R</span><span class="abtn-label">失格</span>      <span class="abtn-count" id="c2disq">0</span></button>
+          <button class="abtn abtn-report" onclick="act(2,'報告書',false)">  <span class="abtn-icon">✎</span><span class="abtn-label">報告書</span>    <span class="abtn-count" id="c2rep">0</span></button>
+        </div>
+        <div class="timeout-strip" onclick="act(2,'タイムアウト',false)">
+          <span class="timeout-label"><span style="font-size:13px">⏸</span> タイムアウト</span>
+          <span class="timeout-count" id="c2to">0</span>
+        </div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="view" id="view-stats">
+    <div class="gk-panel">
+      <div class="gk-top">
+        <div class="gk-side"><div class="gk-team-name" id="gk-label1">チームA GK</div><div class="gk-rate" id="gk-rate1">—</div><div class="gk-detail" id="gk-detail1">セーブ <span>0</span> / 被シュート <span>0</span></div></div>
+        <div class="gk-center-label">GK<br>SAVE<br>RATE</div>
+        <div class="gk-side"><div class="gk-team-name" id="gk-label2">チームB GK</div><div class="gk-rate" id="gk-rate2">—</div><div class="gk-detail" id="gk-detail2">セーブ <span>0</span> / 被シュート <span>0</span></div></div>
+      </div>
+      <div class="gk-footer">セーブ ÷（失点 ＋ セーブ）× 100</div>
+    </div>
+    <div class="stats-section-title">シュート分析</div>
+    <div class="stats-grid four">
+      <div class="stat-card"><div class="stat-l" id="sl-rate1">決定率 A</div><div class="stat-v" id="rate1">—</div><div class="stat-sub" id="rsub1">—</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-rate2">決定率 B</div><div class="stat-v" id="rate2">—</div><div class="stat-sub" id="rsub2">—</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-shots1">総シュート A</div><div class="stat-v" id="shots1">0</div><div class="stat-sub" id="ssub1">G:0 枠:0 S:0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-shots2">総シュート B</div><div class="stat-v" id="shots2">0</div><div class="stat-sub" id="ssub2">G:0 枠:0 S:0</div></div>
+    </div>
+    <div class="stats-section-title">ミス分析</div>
+    <div class="stats-grid four">
+      <div class="stat-card"><div class="stat-l" id="sl-step1">ステップ A</div><div class="stat-v" id="st1step">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-step2">ステップ B</div><div class="stat-v" id="st2step">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-of1">OFファール A</div><div class="stat-v" id="st1ofoul">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-of2">OFファール B</div><div class="stat-v" id="st2ofoul">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-pass1">パスミス A</div><div class="stat-v" id="st1pass">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-pass2">パスミス B</div><div class="stat-v" id="st2pass">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-drib1">ドリブル A</div><div class="stat-v" id="st1drib">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-drib2">ドリブル B</div><div class="stat-v" id="st2drib">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-kick1">キック A</div><div class="stat-v" id="st1kick">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-kick2">キック B</div><div class="stat-v" id="st2kick">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-bs1">被スティール A</div><div class="stat-v" id="st1bsteal">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-bs2">被スティール B</div><div class="stat-v" id="st2bsteal">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-miss1">ミス合計 A</div><div class="stat-v" id="st1miss">0</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-miss2">ミス合計 B</div><div class="stat-v" id="st2miss">0</div></div>
+    </div>
+    <div class="stats-section-title">攻撃効率</div>
+    <div class="stats-grid four">
+      <div class="stat-card"><div class="stat-l" id="sl-atk1">攻撃回数 A</div><div class="stat-v" id="st1atk">0</div><div class="stat-sub">シュート＋ミス</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-atk2">攻撃回数 B</div><div class="stat-v" id="st2atk">0</div><div class="stat-sub">シュート＋ミス</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-mrate1">ミス率 A</div><div class="stat-v" id="st1mrate">—</div><div class="stat-sub">ミス÷攻撃回数</div></div>
+      <div class="stat-card"><div class="stat-l" id="sl-mrate2">ミス率 B</div><div class="stat-v" id="st2mrate">—</div><div class="stat-sub">ミス÷攻撃回数</div></div>
+    </div>
+    <div class="stats-section-title">規律</div>
+    <div class="disc-panel">
+      <div class="disc-head"><span class="disc-head-label" id="disc-title1">チームA</span></div>
+      <div class="disc-grid">
+        <div class="disc-cell"><div class="disc-label">警告</div><div class="disc-val c-warn" id="ds1warn">0</div></div>
+        <div class="disc-cell"><div class="disc-label">退場</div><div class="disc-val c-excl" id="ds1excl">0</div></div>
+        <div class="disc-cell"><div class="disc-label">失格</div><div class="disc-val c-disq" id="ds1disq">0</div></div>
+        <div class="disc-cell"><div class="disc-label">報告書</div><div class="disc-val c-rep" id="ds1rep">0</div></div>
+      </div>
+    </div>
+    <div class="disc-panel">
+      <div class="disc-head"><span class="disc-head-label" id="disc-title2">チームB</span></div>
+      <div class="disc-grid">
+        <div class="disc-cell"><div class="disc-label">警告</div><div class="disc-val c-warn" id="ds2warn">0</div></div>
+        <div class="disc-cell"><div class="disc-label">退場</div><div class="disc-val c-excl" id="ds2excl">0</div></div>
+        <div class="disc-cell"><div class="disc-label">失格</div><div class="disc-val c-disq" id="ds2disq">0</div></div>
+        <div class="disc-cell"><div class="disc-label">報告書</div><div class="disc-val c-rep" id="ds2rep">0</div></div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+
+  <!-- Log -->
+  <div class="view" id="view-log">
+    <div class="log-wrap">
+      <div class="log-head">
+        <div class="log-title">Event Log（<span id="logCount">0</span>件）</div>
+        <div class="log-btns-row"><button class="log-btn" onclick="exportCSV()">↓ CSV</button></div>
+      </div>
+      <div class="log-scroll" style="max-height:calc(100dvh - 260px)">
+        <div class="log-empty" id="logEmpty">イベントがまだありません</div>
+        <div id="logInner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save -->
+  <div class="view" id="view-save">
+    <div class="save-section">
+      <div class="save-head">💾 試合データを保存</div>
+      <div class="save-body">
+        <input class="save-input" id="saveNameInput" placeholder="保存名（例：vs ○○高校 前半）"/>
+        <button class="save-big-btn green" onclick="saveData()">この試合を保存する</button>
+        <button class="save-big-btn orange" onclick="exportCSV()">CSV でエクスポート（Excel用）</button>
+        <div class="save-hint">※保存データはこの端末のブラウザに記録されます</div>
+      </div>
+    </div>
+    <div class="save-section">
+      <div class="save-head">📂 保存済みデータ（タップで読み込み）</div>
+      <div class="save-body" style="padding:10px 14px;">
+        <div class="save-list" id="saveList"><div class="save-empty">保存済みデータはありません</div></div>
+      </div>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let halfMin=30,sec=0,running=false,iv=null,period=1;
+let sA=0,sB=0,log=[];
+const C={};
+const KEYS=['goal','woff','saved','7m','step','ofoul','pass','drib','kick','bsteal','warn','excl','disq','rep','to'];
+KEYS.forEach(k=>{C['1'+k]=0;C['2'+k]=0;});
+const actKey={'ゴール':'goal','枠外':'woff','被セーブ':'saved','7mTH獲得':'7m','ステップ':'step','オフェンシブファール':'ofoul','パスミス':'pass','ドリブルミス':'drib','キック':'kick','被スティール':'bsteal','警告':'warn','退場':'excl','失格':'disq','報告書':'rep','タイムアウト':'to'};
+const dotCol={'ゴール':'#1fbe89','枠外':'#f05050','被セーブ':'#f5a623','7mTH獲得':'#a47fff','ステップ':'#f05050','オフェンシブファール':'#ff7c3a','パスミス':'#f05050','ドリブルミス':'#f05050','キック':'#f05050','被スティール':'#4a9eff','警告':'#f5a623','退場':'#f05050','失格':'#c0392b','報告書':'#ff7c3a','タイムアウト':'#545d72'};
+
+let playerNums=Array.from({length:20},(_,i)=>String(i+1));
+let selectedNum=null;
+
+// Timer（カウントアップ）
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function startTimer(){if(running)return;running=true;document.getElementById('btnGo').style.display='none';document.getElementById('btnStop').style.display='';document.getElementById('timerEl').classList.add('running');iv=setInterval(()=>{if(sec<halfMin*60){sec++;tick();}else stopTimer();},1000);}
+function stopTimer(){running=false;clearInterval(iv);document.getElementById('btnGo').style.display='';document.getElementById('btnStop').style.display='none';document.getElementById('timerEl').classList.remove('running');}
+function resetTimer(){stopTimer();sec=0;tick();}
+function tick(){document.getElementById('timerEl').textContent=fmt(sec);}
+function togglePeriod(){period=period===1?2:1;document.getElementById('periodBtn').textContent=period===1?'前半':'後半';resetTimer();}
+
+// Names
+function n1(){return document.getElementById('name1').value||'チームA';}
+function n2(){return document.getElementById('name2').value||'チームB';}
+function setEl(id,val){const e=document.getElementById(id);if(e)e.textContent=val;}
+function setHtml(id,val){const e=document.getElementById(id);if(e)e.innerHTML=val;}
+function syncNames(){
+  setEl('pnA',n1());setEl('pnB',n2());
+  setEl('disc-title1',n1());setEl('disc-title2',n2());
+  updateStats();
+}
+
+// Player numbers
+function renderNumList(){
+  document.getElementById('numList').innerHTML=playerNums.map(n=>
+    `<button class="num-btn${selectedNum===n?' selected':''}" onclick="selectNum('${n}')">${n}</button>`
+  ).join('');
+}
+function selectNum(n){
+  selectedNum=(selectedNum===n)?null:n;
+  renderNumList();
+  updateNumPanel();
+}
+function clearSelectedNum(){selectedNum=null;renderNumList();updateNumPanel();}
+function openNumModal(){document.getElementById('numInput').value='';document.getElementById('numModal').classList.add('open');setTimeout(()=>document.getElementById('numInput').focus(),150);}
+function closeNumModal(){document.getElementById('numModal').classList.remove('open');}
+function addPlayerNum(){
+  const v=parseInt(document.getElementById('numInput').value);
+  if(!v||v<1||v>99){showToast('1〜99の数字を入力してください');return;}
+  const s=String(v);
+  if(!playerNums.includes(s)){playerNums.push(s);playerNums.sort((a,b)=>parseInt(a)-parseInt(b));}
+  closeNumModal();renderNumList();
+}
+
+// Pending action state
+let pending=null; // {team, action, isGoal, t, ph}
+
+// Actions
+function bump(id){const el=document.getElementById(id);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+
+function act(team,action,isGoal){
+  // Step1: アクションボタンが押されたら待機状態に入る
+  const elapsed=sec;
+  const t=fmt(elapsed);
+  const ph=period===1?'前半':'後半';
+  pending={team,action,isGoal,t,ph};
+  selectedNum=null;
+  renderNumList();
+  updateNumPanel();
+  showToast('#番号を選んで「入力」を押してください');
+}
+
+function updateNumPanel(){
+  const header=document.getElementById('numPanelHeader');
+  const commitBtn=document.getElementById('commitBtn');
+  const cancelBtn=document.getElementById('cancelBtn');
+  const selLabel=document.getElementById('selPlayerLabel');
+  if(!header||!commitBtn||!cancelBtn)return;
+  if(pending){
+    const teamName=pending.team===1?n1():n2();
+    header.textContent=teamName+' ／ '+pending.action;
+    header.style.color='var(--amber)';
+    commitBtn.style.display='';
+    cancelBtn.style.display='';
+  }else{
+    header.textContent='#';
+    header.style.color='';
+    commitBtn.style.display='none';
+    cancelBtn.style.display='none';
+  }
+  if(selLabel)selLabel.textContent=selectedNum?'#'+selectedNum:'—';
+}
+
+function commitAction(){
+  if(!pending){showToast('アクションを先に選んでください');return;}
+  const {team,action,isGoal,t,ph}=pending;
+  const k=actKey[action];
+  C[team+k]++;
+  document.getElementById('c'+team+k).textContent=C[team+k];
+  if(isGoal){
+    if(team===1){sA++;document.getElementById('sA').textContent=sA;document.getElementById('psA').textContent=sA+'点';bump('sA');}
+    else{sB++;document.getElementById('sB').textContent=sB;document.getElementById('psB').textContent=sB+'点';bump('sB');}
+  }
+  log.unshift({team,teamName:team===1?n1():n2(),action,t,ph,isGoal,playerNum:selectedNum});
+  const numStr=selectedNum?'#'+selectedNum+' ':'';
+  showToast(numStr+(team===1?n1():n2())+' '+action+' を記録しました');
+  pending=null;selectedNum=null;
+  renderNumList();updateNumPanel();
+  updateUndoHint();renderLog();updateStats();
+}
+
+function cancelAction(){
+  pending=null;selectedNum=null;
+  renderNumList();updateNumPanel();
+  showToast('キャンセルしました');
+}
+
+// Undo
+function undo(){
+  if(!log.length){showToast('取り消せるイベントがありません');return;}
+  const e=log.shift();
+  const k=actKey[e.action];
+  C[e.team+k]=Math.max(0,C[e.team+k]-1);
+  document.getElementById('c'+e.team+k).textContent=C[e.team+k];
+  if(e.isGoal){
+    if(e.team===1){sA=Math.max(0,sA-1);document.getElementById('sA').textContent=sA;document.getElementById('psA').textContent=sA+'点';}
+    else{sB=Math.max(0,sB-1);document.getElementById('sB').textContent=sB;document.getElementById('psB').textContent=sB+'点';}
+  }
+  showToast('「'+(e.playerNum?'#'+e.playerNum+' ':'')+e.action+'」を取り消しました');
+  updateUndoHint();renderLog();updateStats();
+}
+function updateUndoHint(){
+  const el=document.getElementById('undoHint');
+  if(!log.length){el.textContent='—';return;}
+  const e=log[0];
+  el.textContent=(e.playerNum?'#'+e.playerNum+' ':'')+e.teamName+' '+e.action;
+}
+
+// Log
+function renderLog(){
+  const inner=document.getElementById('logInner');
+  const empty=document.getElementById('logEmpty');
+  document.getElementById('logCount').textContent=log.length;
+  if(!log.length){empty.style.display='';inner.innerHTML='';return;}
+  empty.style.display='none';
+  inner.innerHTML=log.map(e=>`<div class="log-row"><div class="log-dot" style="background:${dotCol[e.action]||'#545d72'}"></div><div class="log-t">${e.ph} ${e.t}</div><div class="log-tm">${e.teamName}</div><div class="log-num">${e.playerNum?'#'+e.playerNum:''}</div><div class="log-ev">${e.action}</div></div>`).join('');
+}
+
+// Stats
+function updateStats(){
+  const t1=n1(),t2=n2();
+  setEl('gk-label1',t1+' GK'); setEl('gk-label2',t2+' GK');
+  const g1=C['1goal'],w1=C['1woff'],sv1=C['1saved'],tot1=g1+w1+sv1;
+  const g2=C['2goal'],w2=C['2woff'],sv2=C['2saved'],tot2=g2+w2+sv2;
+  // チームA GK: チームBのシュートを守る → sv2/(g2+sv2)*100
+  const gkA_den=g2+sv2, gkB_den=g1+sv1;
+  setEl('gk-rate1',gkA_den?Math.round(sv2/gkA_den*100)+'%':'—');
+  setEl('gk-rate2',gkB_den?Math.round(sv1/gkB_den*100)+'%':'—');
+  setHtml('gk-detail1','セーブ <span>'+sv2+'</span> / 失点 <span>'+g2+'</span>');
+  setHtml('gk-detail2','セーブ <span>'+sv1+'</span> / 失点 <span>'+g1+'</span>');
+  setEl('sl-rate1','決定率 '+t1); setEl('sl-rate2','決定率 '+t2);
+  setEl('sl-shots1','総シュート '+t1); setEl('sl-shots2','総シュート '+t2);
+  setEl('rate1',tot1?Math.round(g1/tot1*100)+'%':'—');
+  setEl('rate2',tot2?Math.round(g2/tot2*100)+'%':'—');
+  setEl('rsub1',g1+' / '+tot1+'本'); setEl('rsub2',g2+' / '+tot2+'本');
+  setEl('shots1',tot1); setEl('shots2',tot2);
+  setEl('ssub1','G:'+g1+' 枠:'+w1+' S:'+sv1);
+  setEl('ssub2','G:'+g2+' 枠:'+w2+' S:'+sv2);
+  const m1=C['1step']+C['1ofoul']+C['1pass']+C['1drib']+C['1kick']+C['1bsteal'];
+  const m2=C['2step']+C['2ofoul']+C['2pass']+C['2drib']+C['2kick']+C['2bsteal'];
+  ['step','ofoul','pass','drib','kick','bsteal'].forEach(k=>{
+    setEl('st1'+k,C['1'+k]); setEl('st2'+k,C['2'+k]);
+  });
+  const labels={step:'ステップ',ofoul:'OFファール',pass:'パスミス',drib:'ドリブル',kick:'キック',bsteal:'被スティール'};
+  Object.entries(labels).forEach(([k,lbl])=>{
+    setEl('sl-'+k+'1',lbl+' '+t1); setEl('sl-'+k+'2',lbl+' '+t2);
+  });
+  setEl('sl-miss1','ミス合計 '+t1); setEl('sl-miss2','ミス合計 '+t2);
+  setEl('st1miss',m1); setEl('st2miss',m2);
+  // 攻撃回数 = シュート数 + ミス数
+  const atk1=tot1+m1, atk2=tot2+m2;
+  setEl('sl-atk1','攻撃回数 '+t1); setEl('sl-atk2','攻撃回数 '+t2);
+  setEl('st1atk',atk1); setEl('st2atk',atk2);
+  // ミス率 = ミス ÷ 攻撃回数 × 100
+  setEl('sl-mrate1','ミス率 '+t1); setEl('sl-mrate2','ミス率 '+t2);
+  setEl('st1mrate',atk1?Math.round(m1/atk1*100)+'%':'—');
+  setEl('st2mrate',atk2?Math.round(m2/atk2*100)+'%':'—');
+  setEl('ds1warn',C['1warn']); setEl('ds2warn',C['2warn']);
+  setEl('ds1excl',C['1excl']); setEl('ds2excl',C['2excl']);
+  setEl('ds1disq',C['1disq']); setEl('ds2disq',C['2disq']);
+  setEl('ds1rep',C['1rep']);   setEl('ds2rep',C['2rep']);
+}
+
+// Settings
+function openSettings(){document.getElementById('setMinutes').value=halfMin;document.getElementById('setName1').value=n1();document.getElementById('setName2').value=n2();document.getElementById('settingsModal').classList.add('open');}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('open');}
+function applySettings(){
+  halfMin=Math.max(1,Math.min(99,parseInt(document.getElementById('setMinutes').value)||30));
+  document.getElementById('name1').value=document.getElementById('setName1').value;
+  document.getElementById('name2').value=document.getElementById('setName2').value;
+  syncNames();resetTimer();closeSettings();
+}
+
+// Tabs
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-'+name).classList.add('active');
+  if(name==='save')renderSaveList();
+}
+
+// Save / Load
+function getSaves(){try{return JSON.parse(localStorage.getItem('hb_saves'))||[];}catch{return[];}}
+function saveData(){
+  const nm=document.getElementById('saveNameInput').value.trim()||n1()+' vs '+n2();
+  const snap={id:Date.now(),name:nm,date:new Date().toLocaleString('ja-JP'),t1:n1(),t2:n2(),sA,sB,C:JSON.parse(JSON.stringify(C)),log:JSON.parse(JSON.stringify(log)),halfMin,period,playerNums:[...playerNums]};
+  const saves=getSaves();saves.unshift(snap);
+  localStorage.setItem('hb_saves',JSON.stringify(saves));
+  showToast('「'+nm+'」を保存しました');
+  document.getElementById('saveNameInput').value='';
+  renderSaveList();
+}
+function loadData(id){
+  const snap=getSaves().find(s=>s.id===id);
+  if(!snap)return;
+  if(!confirm('「'+snap.name+'」を読み込みます。現在のデータは上書きされます。よろしいですか？'))return;
+  document.getElementById('name1').value=snap.t1;
+  document.getElementById('name2').value=snap.t2;
+  sA=snap.sA;sB=snap.sB;
+  document.getElementById('sA').textContent=sA;document.getElementById('sB').textContent=sB;
+  document.getElementById('psA').textContent=sA+'点';document.getElementById('psB').textContent=sB+'点';
+  Object.assign(C,snap.C);
+  log=snap.log||[];
+  halfMin=snap.halfMin||30;
+  period=snap.period||1;
+  playerNums=snap.playerNums||[];
+  document.getElementById('periodBtn').textContent=period===1?'前半':'後半';
+  KEYS.forEach(k=>{
+    const e1=document.getElementById('c1'+k),e2=document.getElementById('c2'+k);
+    if(e1)e1.textContent=C['1'+k]||0;
+    if(e2)e2.textContent=C['2'+k]||0;
+  });
+  pending=null;selectedNum=null;
+  renderNumList();resetTimer();syncNames();renderLog();updateStats();updateUndoHint();
+  showToast('「'+snap.name+'」を読み込みました');
+  switchTab('actions',document.querySelectorAll('.tab')[0]);
+  updateNumPanel();
+}
+function deleteData(id,name){
+  if(!confirm('「'+name+'」を削除しますか？'))return;
+  localStorage.setItem('hb_saves',JSON.stringify(getSaves().filter(s=>s.id!==id)));
+  renderSaveList();showToast('削除しました');
+}
+function renderSaveList(){
+  const saves=getSaves();
+  const list=document.getElementById('saveList');
+  if(!saves.length){list.innerHTML='<div class="save-empty">保存済みデータはありません</div>';return;}
+  list.innerHTML=saves.map(s=>`
+    <div class="save-item" onclick="loadData(${s.id})">
+      <div class="save-item-info">
+        <div class="save-item-name">${s.name}</div>
+        <div class="save-item-date">${s.date}</div>
+      </div>
+      <div class="save-item-score">${s.sA} - ${s.sB}</div>
+      <div class="save-item-del" onclick="event.stopPropagation();deleteData(${s.id},'${s.name.replace(/'/g,"\\'")}')">✕</div>
+    </div>`).join('');
+}
+
+// CSV
+function exportCSV(){
+  const t1=n1(), t2=n2();
+  const g1=C['1goal'],w1=C['1woff'],sv1=C['1saved'],tot1=g1+w1+sv1;
+  const g2=C['2goal'],w2=C['2woff'],sv2=C['2saved'],tot2=g2+w2+sv2;
+  const m1=C['1step']+C['1ofoul']+C['1pass']+C['1drib']+C['1kick']+C['1bsteal'];
+  const m2=C['2step']+C['2ofoul']+C['2pass']+C['2drib']+C['2kick']+C['2bsteal'];
+  const atk1=tot1+m1, atk2=tot2+m2;
+  const gkA_den=g2+sv2, gkB_den=g1+sv1;
+
+  let csv='\uFEFF';
+
+  // ── 統計サマリー ──
+  csv+='■ 試合結果\n';
+  csv+=','+t1+','+t2+'\n';
+  csv+='得点,'+sA+','+sB+'\n';
+  csv+='\n';
+
+  csv+='■ シュート分析\n';
+  csv+=','+t1+','+t2+'\n';
+  csv+='総シュート,'+tot1+','+tot2+'\n';
+  csv+='ゴール,'+g1+','+g2+'\n';
+  csv+='枠外,'+w1+','+w2+'\n';
+  csv+='被セーブ,'+sv1+','+sv2+'\n';
+  csv+='7mTH獲得,'+C['17m']+','+C['27m']+'\n';
+  csv+='シュート決定率,'+(tot1?Math.round(g1/tot1*100)+'%':'—')+','+(tot2?Math.round(g2/tot2*100)+'%':'—')+'\n';
+  csv+='\n';
+
+  csv+='■ GKセーブ率\n';
+  csv+=','+t1+' GK,'+t2+' GK\n';
+  csv+='セーブ率,'+(gkA_den?Math.round(sv2/gkA_den*100)+'%':'—')+','+(gkB_den?Math.round(sv1/gkB_den*100)+'%':'—')+'\n';
+  csv+='セーブ数,'+sv2+','+sv1+'\n';
+  csv+='失点,'+g2+','+g1+'\n';
+  csv+='\n';
+
+  csv+='■ ミス分析\n';
+  csv+=','+t1+','+t2+'\n';
+  csv+='ステップ,'+C['1step']+','+C['2step']+'\n';
+  csv+='OFファール,'+C['1ofoul']+','+C['2ofoul']+'\n';
+  csv+='パスミス,'+C['1pass']+','+C['2pass']+'\n';
+  csv+='ドリブルミス,'+C['1drib']+','+C['2drib']+'\n';
+  csv+='キック,'+C['1kick']+','+C['2kick']+'\n';
+  csv+='被スティール,'+C['1bsteal']+','+C['2bsteal']+'\n';
+  csv+='ミス合計,'+m1+','+m2+'\n';
+  csv+='\n';
+
+  csv+='■ 攻撃効率\n';
+  csv+=','+t1+','+t2+'\n';
+  csv+='攻撃回数,'+atk1+','+atk2+'\n';
+  csv+='ミス率,'+(atk1?Math.round(m1/atk1*100)+'%':'—')+','+(atk2?Math.round(m2/atk2*100)+'%':'—')+'\n';
+  csv+='\n';
+
+  csv+='■ 規律\n';
+  csv+=','+t1+','+t2+'\n';
+  csv+='警告,'+C['1warn']+','+C['2warn']+'\n';
+  csv+='退場（2分）,'+C['1excl']+','+C['2excl']+'\n';
+  csv+='失格,'+C['1disq']+','+C['2disq']+'\n';
+  csv+='報告書,'+C['1rep']+','+C['2rep']+'\n';
+  csv+='\n';
+
+  // ── イベントログ ──
+  csv+='■ イベントログ\n';
+  csv+='時間,ハーフ,チーム,背番号,アクション\n';
+  [...log].reverse().forEach(e=>{
+    csv+=e.t+','+e.ph+','+e.teamName+','+(e.playerNum||'')+','+e.action+'\n';
+  });
+
+  const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(b);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='handball_'+t1+'_vs_'+t2+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  if(/iPhone|iPad/i.test(navigator.userAgent)){
+    showToast('ファイルを長押し→「ダウンロード」で保存できます');
+    window.open(url,'_blank');
+  }
+}
+
+// Toast
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._to);t._to=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+['settingsModal','numModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+document.getElementById('numInput').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayerNum();});
+renderNumList();
+updateNumPanel();
+</script>
+</body>
+</html>
